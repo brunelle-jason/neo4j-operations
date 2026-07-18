@@ -1,0 +1,101 @@
+sequenceDiagram
+    box consumer
+        participant C as consumer
+    end
+
+    box neo4j-operations
+        participant O as neo4j-operations
+    end
+
+    rect rgb(235, 245, 255)
+        Note over C,O: contract_definition
+        C->>C: NF-001 define_identity_scope()
+        C->>C: NF-002 define_schema_plan()
+        C->>C: NF-003 define_query_catalog()
+        C->>C: NF-004 define_type_catalog()
+        C->>C: NF-005 define_property_definitions()
+        C->>O: NF-006 register_operation()
+    end
+
+    rect rgb(245, 245, 245)
+        Note over C,O: connection
+        C->>O: NF-007 load_config()
+        O->>O: NF-008 validate_config()
+        O->>O: NF-009 create_client()
+        O->>O: NF-010 resolve_target()
+        O->>O: NF-011 verify_connectivity()
+    end
+
+    rect rgb(240, 255, 240)
+        Note over C,O: preflight_validation
+        C->>C: NF-013 normalize_source_data()
+        C->>C: NF-014 validate_domain_input()
+        C->>C: NF-015 resolve_property_target()
+        C->>C: NF-016 apply_incremental_changes()
+        C->>O: NF-017 validate_input_contract()
+        O->>O: NF-018 validate_operation()
+        O->>O: NF-019 inspect_graph_capabilities()
+        O->>O: NF-020 inspect_schema()
+        C->>O: NF-021 validate_schema_plan()
+        C->>O: NF-022 explain_operation()
+        C->>O: NF-023 preview_destructive_operation()
+    end
+
+    rect rgb(255, 250, 235)
+        Note over C,O: run_initialization
+        C->>O: NF-024 apply_schema_plan()
+        C->>O: NF-025 begin_run()
+        C->>O: NF-026 begin_step()
+        C->>C: NF-027 create_application_state()
+        C->>C: NF-028 load_catalog()
+    end
+
+    rect rgb(255, 245, 235)
+        Note over C,O: source_staging
+        C->>O: NF-029 stage_import_file()
+        C->>C: NF-030 stage_elements()
+        C->>C: NF-031 stage_relationships()
+        C->>C: NF-032 stage_properties()
+        C->>O: NF-033 execute_read()
+        C->>O: NF-034 execute_write()
+        C->>O: NF-035 execute_transaction()
+        C->>O: NF-036 execute_batch()
+        C->>O: NF-037 record_checkpoint()
+    end
+
+    rect rgb(245, 240, 255)
+        Note over C,O: domain_realization
+        C->>C: NF-038 realize_elements()
+        C->>C: NF-039 apply_element_properties()
+        C->>C: NF-040 realize_relationships()
+        C->>C: NF-041 apply_relationship_properties()
+        C->>C: NF-042 resolve_entities()
+        C->>C: NF-043 link_mentions_to_sources()
+        C->>C: NF-044 project_vector_content()
+        C->>C: NF-045 build_domain_projection()
+        C->>C: NF-046 run_domain_analytics()
+        C->>C: NF-047 build_archimate_views()
+        C->>C: NF-048 build_archimate_diagrams()
+    end
+
+    rect rgb(235, 250, 250)
+        Note over C,O: verification_closeout
+        C->>C: NF-049 export_archimate_model()
+        C->>O: NF-050 profile_read_operation()
+        C->>C: NF-051 reconcile_domain_model()
+        C->>O: NF-052 reconcile_counts()
+        C->>O: NF-053 complete_step()
+        C->>O: NF-054 complete_run()
+        O->>O: NF-055 redact_error()
+        C->>O: NF-056 build_operation_report()
+        C->>C: NF-057 retire_domain_projection()
+        C->>O: NF-012 close_client()
+    end
+
+    rect rgb(255, 235, 235)
+        Note over C,O: recovery_resume
+        C->>O: NF-058 authorize_destructive_operation()
+        C->>O: NF-059 execute_destructive_operation()
+        C->>O: NF-060 fail_step()
+        C->>O: NF-061 resume_run()
+    end

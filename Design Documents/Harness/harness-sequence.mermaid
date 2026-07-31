@@ -1,0 +1,126 @@
+sequenceDiagram
+    box test execution
+        participant T as pytest test
+        participant H as test harness
+        participant E as evidence recorder
+    end
+
+    box neo4j-operations
+        participant O as neo4j-operations
+    end
+
+    box disposable infrastructure
+        participant N as disposable Neo4j
+    end
+
+    rect rgb(235, 245, 255)
+        Note over T,N: environment_definition_and_startup
+        T->>H: request neo4j_harness fixture
+        H->>H: TH-001 load_test_profile()
+        H->>H: TH-002 validate_test_profile()
+        H->>N: TH-003 start_instance()
+        H->>N: TH-004 wait_until_ready()
+        N-->>H: ready on isolated target
+    end
+
+    rect rgb(245, 245, 245)
+        Note over T,N: governed_connection
+        H->>H: TH-005 build_test_config()
+        H->>O: NF-007 load_config()
+        O->>O: NF-008 validate_config()
+        H->>O: NF-009 create_client()
+        H->>O: NF-010 resolve_target()
+        O->>N: resolve explicit database and server
+        N-->>O: target metadata
+        H->>O: NF-011 verify_connectivity()
+        O->>N: bounded read probe
+        N-->>O: connectivity result
+        O-->>H: structured secret-safe result
+    end
+
+    rect rgb(240, 255, 240)
+        Note over T,N: isolated_test_arrangement
+        H->>N: TH-008 reset_graph()
+        H->>N: TH-009 seed_graph()
+        N-->>H: neutral fixture counters
+        H->>H: TH-011 snapshot_graph()
+        H->>O: NF-006 register_operation()
+        O-->>H: immutable operation contract
+        H-->>T: ready harness and public client
+    end
+
+    rect rgb(255, 250, 235)
+        Note over T,N: public_operation_execution
+        T->>H: execute requirement-linked scenario
+        H->>O: NF-018 validate_operation()
+        O-->>H: validated request or policy denial
+        alt registered read
+            H->>O: NF-033 execute_read()
+            O->>N: parameterized bounded read
+            N-->>O: records and summary
+            O-->>H: structured read result
+            H->>H: TH-015 assert_no_mutation()
+        else authorized write or transaction
+            H->>O: NF-034 execute_write() or NF-035 execute_transaction()
+            O->>N: managed transaction
+            N-->>O: counters and commit state
+            O-->>H: committed, rolled_back, or uncertain
+            H->>H: TH-013 assert_counts()
+        else idempotent batch
+            H->>O: NF-036 execute_batch()
+            O->>N: bounded parameterized batches
+            N-->>O: counters and checkpoint state
+            O-->>H: batch result and restart position
+            H->>O: NF-036 execute_batch() replay
+            O->>N: replay with same idempotency key
+            N-->>O: zero duplicate durable effects
+            H->>H: TH-014 assert_same_graph()
+        end
+    end
+
+    rect rgb(255, 235, 235)
+        Note over T,N: controlled_failure_or_denial
+        opt failure-path test
+            T->>H: select approved failure control
+            H->>H: TH-020 inject_transaction_failure()
+            H->>H: TH-021 inject_uncertain_commit()
+            H->>H: TH-022 inject_transient_failures()
+            H->>O: invoke public operation
+            O->>N: attempt bounded operation
+            N--xO: injected failure boundary
+            O->>O: NF-055 redact_error()
+            O-->>H: rolled_back, uncertain, or retry result
+            H->>H: TH-018 assert_secret_absent()
+        end
+        opt destructive-safeguard test
+            H->>O: NF-023 preview_destructive_operation()
+            O-->>H: preview fingerprint and prerequisites
+            H->>O: NF-058 authorize_destructive_operation()
+            O-->>H: authorization or policy denial
+            H->>O: NF-059 execute_destructive_operation()
+            O-->>H: denial before mutation for absent or stale prerequisite
+            H->>H: TH-015 assert_no_mutation()
+        end
+    end
+
+    rect rgb(235, 250, 250)
+        Note over T,N: assertion_and_evidence
+        H->>H: TH-017 assert_operation_report()
+        H->>H: TH-025 assert_run_state()
+        H->>H: TH-026 assert_checkpoint()
+        H->>E: TH-023 record_requirement_evidence()
+        E-->>T: test result linked to requirement IDs
+    end
+
+    rect rgb(245, 240, 255)
+        Note over T,N: cleanup_and_aggregation
+        T-->>H: test completes, fails, or skips
+        H->>O: NF-012 close_client()
+        O-->>H: idempotent close status
+        H->>N: remove test-owned data and resources
+        H->>H: TH-027 verify_isolation()
+        H->>N: TH-006 stop_instance()
+        H->>H: TH-028 verify_cleanup()
+        H->>E: TH-024 write_evidence_matrix()
+        E-->>T: evidence.json and evidence.md
+    end
